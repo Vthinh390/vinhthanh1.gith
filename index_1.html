@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Xuất Mã Aimlock Tối Ưu Kiến Trúc - v180.2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Fira Code', monospace; background-color: #010103; color: #a5abc4; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #000000; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #0a0b18; border-radius: 2px; }
+        .ide-bg { background-color: #000001; }
+        .line-numbers { text-align: right; user-select: none; color: #1b1c2e; font-size: 11px; padding-right: 12px; border-right: 1px solid #03040f; }
+        .console-bg { background-color: #000001; border-top: 1px solid #050614; }
+    </style>
+</head>
+<body class="p-2 md:p-4 min-h-screen flex flex-col justify-between">
+
+    <div class="max-w-7xl mx-auto w-full flex-1 flex flex-col text-[13px]">
+        <header class="bg-[#020205] border border-[#05071c] p-3 rounded-xl mb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div id="statusIndicator" class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse"></div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[9px] font-black bg-emerald-950 text-emerald-400 border border-emerald-900/40 px-1.5 py-0.5 rounded tracking-widest uppercase">AIMLOCK V180.2 CLEAN</span>
+                    <h1 class="text-xs font-bold text-white tracking-widest uppercase">TỐI ƯU KIẾN TRÚC MÃ - GỘP KHỐI ĐỒNG NHẤT KHÔNG LẶP BIẾN SỐ</h1>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px]">
+                <div class="bg-[#000001] px-3 py-1 rounded border border-[#040511]"><span class="text-slate-500">TRẠNG THÁI:</span> <span id="logKeyValid" class="text-rose-500 font-bold">KHÓA BẢO MẬT</span></div>
+                <div class="bg-[#000001] px-3 py-1 rounded border border-[#040511]"><span class="text-slate-500">GATEWAY:</span> <span id="gatewayStatus" class="text-rose-500 font-bold">CHỜ ĐỒNG BỘ</span></div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-stretch relative">
+            
+            <div class="lg:col-span-4 bg-[#020205] border border-[#05071c] p-4 rounded-xl flex flex-col justify-between space-y-4 max-h-[850px] overflow-y-auto custom-scroll">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-[#05071c] pb-2 text-[10px] font-bold text-slate-500 tracking-wider uppercase">
+                        <span>Bộ Quản Lý Cấu Hình Ghim Tâm</span>
+                        <span class="text-emerald-400">v180.clean_architecture</span>
+                    </div>
+                    
+                    <div class="p-3 bg-slate-950 border border-[#0e122b] rounded-lg space-y-3">
+                        <div class="flex justify-between items-center">
+                            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">🔑 KÍCH HOẠT MASTER KEY:</label>
+                            <span class="text-[9px] bg-emerald-950 text-emerald-400 px-1.5 py-0.5 rounded font-bold cursor-pointer" onclick="showHintKeys()">LẤY KEY CHUẨN</span>
+                        </div>
+                        
+                        <div id="loginFormArea" class="space-y-2">
+                            <input type="text" id="keyInput" placeholder="Nhập Key để mở khóa lõi biên dịch sạch..." class="w-full bg-[#000001] border border-[#0e122b] rounded-lg px-3 py-2 text-xs text-emerald-400 placeholder-slate-700 focus:outline-none focus:border-emerald-500 font-bold transition-all">
+                            <button onclick="handleLoginSubmit()" class="w-full bg-emerald-950/60 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-800/80 text-emerald-400 py-2 rounded-lg font-bold text-xs tracking-widest uppercase transition-all">
+                                🔓 KÍCH HOẠT KHÔNG GIAN LẬP TRÌNH TỐI ƯU
+                            </button>
+                        </div>
+
+                        <div id="logoutFormArea" class="hidden space-y-2 py-1 flex items-center justify-between bg-emerald-950/20 border border-emerald-900/40 p-2 rounded-lg">
+                            <div>
+                                <div class="text-[10px] text-emerald-400 font-bold">LUỒNG ENGINE ĐANG KẾT NỐI</div>
+                                <div id="savedKeyDisplay" class="text-xs text-white font-mono font-bold tracking-wider"></div>
+                            </div>
+                            <button onclick="handleLogoutSubmit()" class="bg-rose-950/60 hover:bg-rose-600 hover:text-white border border-rose-800/80 text-rose-400 px-3 py-1.5 rounded-md font-bold text-[10px] tracking-wider uppercase transition-all">
+                                🔒 NGẮT KẾT NỐI AN TOÀN
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="restrictedControlMask" class="space-y-4 opacity-25 pointer-events-none transition-all duration-300">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1.5 uppercase tracking-wider">📱 CHỮ KÝ PHẦN CỨNG THIẾT BỊ ĐÍCH:</label>
+                            <input type="text" id="phoneInput" oninput="compileEngine()" placeholder="Nhập thiết bị mục tiêu để nạp cấu hình..." class="w-full bg-[#000001] border border-[#06081c] rounded-lg px-3 py-2 text-xs text-white placeholder-slate-800 focus:outline-none focus:border-emerald-500 font-bold transition-all">
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1.5 uppercase tracking-wider">📁 LỰA CHỌN NGÔN NGỮ (CODE TIẾNG ANH CHUẨN KHÔNG LẶP):</label>
+                            <select id="langSelect" onchange="compileEngine()" class="w-full bg-[#000001] border border-[#06081c] rounded-lg px-3 py-2 text-xs text-emerald-400 focus:outline-none focus:border-emerald-500 font-bold transition-all">
+                                <option value="cpp">C++ (1 Namespace, 1 Struct Angles, Gộp chung hàm) (.cpp)</option>
+                                <option value="python">Python (1 Class duy nhất, Hàm tối ưu không đính số) (.py)</option>
+                                <option value="java">Java (Duy nhất 1 public class BoGhimTam, Gom hàm sạch) (.java)</option>
+                                <option value="cs">C# (1 Namespace, 1 public class duy nhất, Không lặp thừa) (.cs)</option>
+                                <option value="rust">Rust (Struct Vector khép kín, Module hóa an toàn) (.rs)</option>
+                                <option value="json">JSON (Cấu trúc phân cấp Object đồng nhất {}) (.json)</option>
+                                <option value="xml">XML (Cây dữ liệu Root duy nhất không khai báo lại) (.xml)</option>
+                            </select>
+                        </div>
+
+                        <div class="pt-2 border-t border-[#05071c] space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">🎯 DANH SÁCH CHỨC NĂNG KHÓA TÂM TIẾNG VIỆT:</label>
+                                <div class="flex gap-2 text-[9px] font-bold">
+                                    <button onclick="setAllCheckboxes(true)" class="text-emerald-400 hover:underline uppercase">CHỌN TẤT CẢ</button>
+                                    <button onclick="setAllCheckboxes(false)" class="text-rose-400 hover:underline uppercase">XÓA TẤT CẢ</button>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 gap-1 max-h-[260px] overflow-y-auto custom-scroll p-2 bg-[#000001] border border-slate-900 rounded-lg text-[11px]" id="checkboxContainerArea">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-[#000001] border border-[#040511] p-2.5 rounded-lg text-[11px] space-y-1 text-slate-500 font-mono mt-auto">
+                    <div class="text-slate-400 font-bold border-b border-[#040511] pb-1 uppercase tracking-wider">Trạng Thái Phân Tích Mã:</div>
+                    <div>Cấu Hình Thiết Bị: <span id="logHardware" class="text-rose-500">TRỐNG</span></div>
+                    <div>Số Khối Logic Đã Đồng Bộ: <span id="logActiveCount" class="text-emerald-400 font-bold">0/100</span></div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8 bg-[#020205] border border-[#05071c] rounded-xl overflow-hidden flex flex-col shadow-2xl justify-between relative">
+                
+                <div id="workspaceLockOverlay" class="absolute inset-0 bg-[#010102]/95 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-center p-6 transition-all duration-300">
+                    <div class="w-12 h-12 rounded-full bg-emerald-950/60 border border-emerald-900 flex items-center justify-center text-emerald-500 text-lg font-bold mb-3 animate-pulse">🛠️</div>
+                    <h3 class="text-white font-bold text-sm tracking-widest uppercase mb-1">TRÌNH SINH MÃ NGUỒN SẠCH ĐANG CHỜ LOCK</h3>
+                    <p class="text-xs text-slate-500 max-w-sm leading-relaxed">Thuật toán khóa mục tiêu (Aimlock) phiên bản loại bỏ rác mã đã sẵn sàng. Vui lòng điền Master Key xác thực bên trái.</p>
+                </div>
+
+                <div>
+                    <div class="bg-[#000001] px-4 py-2 border-b border-[#040511] flex justify-between items-center select-none">
+                        <div class="flex items-center gap-2">
+                            <div class="w-2.5 h-2.5 rounded-full bg-rose-600"></div>
+                            <div class="w-2.5 h-2.5 rounded-full bg-amber-500"></div>
+                            <div class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
+                            <span class="text-[11px] font-bold text-slate-400 ml-3 tracking-wide" id="terminalTitle">aimlock_optimized_core.cpp</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="runArchitectSimulation()" class="text-[10px] bg-emerald-950/40 text-emerald-400 border border-emerald-900/60 hover:bg-emerald-500 hover:text-slate-950 px-3 py-1.5 rounded font-bold tracking-wider transition-all">
+                                ▶ KHỞI CHẠY MÔ PHỎNG LOGIC
+                            </button>
+                            <button onclick="copySourceCode()" class="text-[10px] bg-emerald-950/40 text-emerald-400 border border-emerald-900/60 hover:bg-emerald-500 hover:text-slate-950 px-3 py-1.5 rounded font-bold tracking-wider transition-all">
+                                SAO CHÉP MÃ NGUỒN SẠCH
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex overflow-auto custom-scroll ide-bg text-xs leading-relaxed h-[520px]">
+                        <div class="line-numbers py-4 px-3 block text-right font-mono" id="lineNumbersArea"></div>
+                        <pre class="p-4 overflow-visible flex-1 text-slate-300 font-medium whitespace-pre"><code id="codeArea" class="block text-emerald-400 font-medium"></code></pre>
+                    </div>
+                </div>
+
+                <div class="console-bg p-4 flex flex-col h-[230px]">
+                    <div class="flex items-center justify-between border-b border-[#050614] pb-1.5 mb-2 text-[10px] font-bold text-slate-500 tracking-wider">
+                        <span class="text-emerald-400 flex items-center gap-1">✨ HIGH-LEVEL CLEAN AIMLOCK STDOUT MONITOR TERMINAL BUFFER</span>
+                        <span>STDOUT BUFFER</span>
+                    </div>
+                    <div id="consoleLogArea" class="flex-1 overflow-auto custom-scroll font-mono text-[11px] text-slate-400 space-y-1">
+                        <div class="text-slate-600">[STANDBY] Đang chờ nhập khóa mã hóa để cấu trúc luồng tính toán tọa độ ngắm bắn...</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Cơ sở dữ liệu 100 chức năng hiển thị Tiếng Việt trực quan, tên hàm English chuẩn hóa động
+        const explicitMatrixDatabase = [];
+        
+        const tiếngViệtChứcNăng = [
+            "Khóa Tâm Tự Động Vào Đầu", "Bù Gia Tốc Lệch Góc Nhìn", "Ghim Tâm Lượng Giác Siêu Mượt", "Quét Ma Trận Góc Nhìn Phi Tuyến",
+            "Ổn Định Trục Cao Độ Tự Động", "Dự Đoán Tọa Độ Thực Thể Đích", "Xoay Hướng Ngắm Tự Động Mượt Bằng", "Lọc Bộ Đệm Chống Rung Hồng Tâm"
+        ];
+        
+        const englishMethodBase = [
+            "LockTargetBone", "CompensateAcceleration", "SmoothAimlockTrig", "ScanPerspectiveMatrix",
+            "StabilizePitchAxis", "PredictTargetCoordinates", "RotateYawDirection", "FilterJitterBuffer"
+        ];
+
+        // Khởi tạo danh sách sạch, loại bỏ các hậu tố _1 -> _100 thô thiển bám vào biến cục bộ
+        for (let i = 1; i <= 100; i++) {
+            let index = (i - 1) % tiếngViệtChứcNăng.length;
+            let subIndexWord = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta"][i % 8];
+            
+            explicitMatrixDatabase.push({
+                id: i,
+                vietnameseName: tiếngViệtChứcNăng[index] + " Lớp " + subIndexWord + " (" + i + ")",
+                englishCodeName: englishMethodBase[index] + subIndexWord,
+                x: (Math.random() * 4 - 2).toFixed(4),
+                y: (Math.random() * 4 - 2).toFixed(4),
+                z: (Math.random() * 2 + 1).toFixed(4),
+                type: (i % 3) + 1
+            });
+        }
+
+        const devAccessMasterKeys = ["MATRIX-KEY-001-U50", "MATRIX-KEY-050-U50", "MATRIX-KEY-100-U50"];
+        function showHintKeys() {
+            alert("Mẫu Key mở khóa bộ sinh mã nguồn tối ưu cấu trúc:\n1. " + devAccessMasterKeys[0] + "\n2. " + devAccessMasterKeys[1] + "\n3. " + devAccessMasterKeys[2]);
+        }
+
+        function buildCheckboxLayout() {
+            const container = document.getElementById("checkboxContainerArea");
+            let html = "";
+            explicitMatrixDatabase.forEach((item) => {
+                html += `
+                <div id="item_wrapper_${item.id}" class="flex items-center justify-between bg-slate-950 border border-slate-900 p-2 rounded transition-all duration-150">
+                    <div class="flex flex-col">
+                        <span class="text-slate-400 font-bold font-mono">Chức năng [${String(item.id).padStart(3,'0')}]: ${item.vietnameseName}</span>
+                        <span class="text-[9px] text-slate-600 font-mono">Hàm mã nguồn: ${item.englishCodeName}()</span>
+                    </div>
+                    <input type="checkbox" id="check_${item.id}" onchange="onStateChange(${item.id})" class="accent-emerald-500 w-4 h-4 cursor-pointer ml-2">
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function setAllCheckboxes(status) {
+            explicitMatrixDatabase.forEach((item) => {
+                const cb = document.getElementById("check_" + item.id);
+                if (cb) {
+                    cb.checked = status;
+                    updateItemStyle(item.id, status);
+                }
+            });
+            compileEngine();
+        }
+
+        function onStateChange(id) {
+            const cb = document.getElementById("check_" + id);
+            if (cb) {
+                updateItemStyle(id, cb.checked);
+                compileEngine();
+            }
+        }
+
+        function updateItemStyle(id, isChecked) {
+            const el = document.getElementById("item_wrapper_" + id);
+            if (!el) return;
+            if (isChecked) {
+                el.className = "flex items-center justify-between bg-emerald-950/30 border border-cyan-800/80 p-2 rounded scale-[1.01] transition-all duration-100 shadow-sm shadow-emerald-950";
+            } else {
+                el.className = "flex items-center justify-between bg-slate-950 border border-slate-900 p-2 rounded transition-all duration-100";
+            }
+        }
+
+        function checkPersistentSession() {
+            const savedKey = localStorage.getItem("V180_CLEAN_CORE_KEY");
+            const loginFormArea = document.getElementById("loginFormArea");
+            const logoutFormArea = document.getElementById("logoutFormArea");
+            const savedKeyDisplay = document.getElementById("savedKeyDisplay");
+            const mask = document.getElementById("restrictedControlMask");
+            const overlay = document.getElementById("workspaceLockOverlay");
+            const statusIndicator = document.getElementById("statusIndicator");
+            const logKeyValid = document.getElementById("logKeyValid");
+            const gatewayStatus = document.getElementById("gatewayStatus");
+
+            if (savedKey && savedKey.startsWith("MATRIX-KEY-")) {
+                if (loginFormArea) loginFormArea.classList.add("hidden");
+                if (logoutFormArea) logoutFormArea.classList.remove("hidden");
+                if (savedKeyDisplay) savedKeyDisplay.innerText = savedKey;
+
+                mask.classList.remove("opacity-25", "pointer-events-none");
+                overlay.classList.add("hidden");
+                statusIndicator.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping";
+                logKeyValid.innerText = "ĐỒNG BỘ THÀNH CÔNG"; logKeyValid.className = "text-emerald-400 font-bold";
+                gatewayStatus.innerText = "MÔI TRƯỜNG KHÉP KÍN SẴN SÀNG"; gatewayStatus.className = "text-emerald-400 font-bold";
+                
+                compileEngine();
+            } else {
+                if (loginFormArea) loginFormArea.classList.remove("hidden");
+                if (logoutFormArea) logoutFormArea.classList.add("hidden");
+                if (savedKeyDisplay) savedKeyDisplay.innerText = "";
+
+                mask.classList.add("opacity-25", "pointer-events-none");
+                overlay.classList.remove("hidden");
+                statusIndicator.className = "w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse";
+                logKeyValid.innerText = "KHÓA BẢO MẬT"; logKeyValid.className = "text-rose-500 font-bold";
+                gatewayStatus.innerText = "CHỜ ĐỒNG BỘ"; gatewayStatus.className = "text-rose-500 font-bold";
+                
+                document.getElementById("codeArea").textContent = "";
+                document.getElementById("lineNumbersArea").innerHTML = "";
+            }
+        }
+
+        function handleLoginSubmit() {
+            const keyText = document.getElementById("keyInput").value.trim();
+            if (keyText.startsWith("MATRIX-KEY-") && keyText.length >= 14) {
+                localStorage.setItem("V180_CLEAN_CORE_KEY", keyText);
+                document.getElementById("consoleLogArea").innerHTML = `<div class="text-emerald-400">[SYSTEM] Kích hoạt luồng sinh mã loại bỏ rác mã thành công.</div>`;
+                checkPersistentSession();
+            } else {
+                alert("Master Key không hợp lệ!");
+            }
+        }
+
+        function handleLogoutSubmit() {
+            localStorage.removeItem("V180_CLEAN_CORE_KEY");
+            document.getElementById("keyInput").value = "";
+            document.getElementById("consoleLogAr
